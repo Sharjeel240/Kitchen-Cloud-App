@@ -9,8 +9,8 @@ import {
 
 const API = (
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://localhost:5000/api" : "/api")
-).replace(/\/$/, "");
+  (import.meta.env.DEV ? "http://localhost:5000/api" : "")
+).trim().replace(/\/+$/, "");
 const SUMMARY_FIELDS = ["open_count", "breached_count", "escalating_count", "resolved_count"];
 const OUTLETS = [
   "Madhapur Kitchen", "Gachibowli Kitchen", "Kondapur Kitchen", "Banjara Hills Kitchen",
@@ -30,6 +30,12 @@ const SLA_PREVIEW = {
 };
 
 async function request(path, options = {}) {
+  if (!API) {
+    throw new Error("VITE_API_URL is missing. Set it to the Flask API URL ending in /api, then redeploy.");
+  }
+  if (!API.endsWith("/api") || (import.meta.env.PROD && !API.startsWith("https://"))) {
+    throw new Error("VITE_API_URL must be the HTTPS Flask API base URL ending in /api.");
+  }
   const response = await fetch(`${API}${path}`, {
     headers: { "Content-Type": "application/json", ...options.headers },
     ...options,
@@ -39,7 +45,7 @@ async function request(path, options = {}) {
     body = await response.json();
   } catch {
     if (!response.ok) throw new Error(`Request failed (${response.status})`);
-    throw new Error("The API returned a page instead of JSON. Check VITE_API_URL and redeploy.");
+    throw new Error("The Flask API returned a page instead of JSON. Check VITE_API_URL and redeploy.");
   }
   if (!response.ok) throw new Error(body?.error || `Request failed (${response.status})`);
   return body;

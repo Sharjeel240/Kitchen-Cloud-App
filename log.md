@@ -14,11 +14,13 @@ This log records meaningful product, API, data, and documentation changes. Add e
 - Added Vercel deployment guidance and SPA routing for a Vercel frontend connected to the persistent Render API.
 - Fixed the Vercel root `NOT_FOUND` deployment path by adding repository-root build/output settings for the nested Vite app and documenting the correct project root.
 - Fixed the live-site flash/crash caused by Vercel returning the SPA HTML for `/api/tickets`; invalid or non-JSON API responses now surface an actionable error instead of clearing the dashboard.
+- Configured the Render Blueprint's persistent SQLite path and Vercel production CORS origin, documented the exact host variables, and made production frontend builds require an explicit HTTPS `VITE_API_URL`.
 
 ### Verified
 
 - Backend API tests: 6 passing.
 - Frontend production build: successful.
-- Root Vercel build/output configuration parsed successfully and `frontend/dist/index.html` was generated; no live Vercel deployment was available to verify.
+- Root Vercel build/output configuration parsed successfully and `frontend/dist/index.html` was generated.
 - Reproduced the deployed API misrouting: `/api/tickets` returned `200 text/html`; frontend production build and backend tests passed after adding guarded response validation.
+- Verified the public Vercel frontend stays rendered with the API URL unset; it now reports the missing `VITE_API_URL` rather than calling the SPA route and crashing.
 - Browser smoke check: dashboard, outlet submission (`KP-109`), audit drawer, and mobile-width viewport.

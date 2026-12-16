@@ -35,9 +35,10 @@ Open `http://localhost:5173`. To point the frontend at another API, set `VITE_AP
 
 ## Public deployment
 
-The deployment target is a Vercel-hosted frontend with the Flask API on Render so ticket data remains on persistent SQLite storage. No public deployment URL is configured yet. Follow the [deployment guide](docs/deployment.md) and [Vercel deployment skill](.agents/skills/kitchenpulse-vercel-deploy/SKILL.md) to configure both services.
+The frontend is live at [kitchen-cloud-app.vercel.app](https://kitchen-cloud-app.vercel.app/). The Flask API must be connected on Render so ticket data remains on persistent SQLite storage. Follow the [deployment guide](docs/deployment.md) and [Vercel deployment skill](.agents/skills/kitchenpulse-vercel-deploy/SKILL.md) to configure both services.
 
 The Render SQLite disk requires a paid service plan. This MVP has no authentication; do not use real operational data or expose admin actions publicly until access controls are implemented.
+For deployment, set Flask host variables `KITCHENPULSE_DB_PATH=/var/data/kitchenpulse.db` and `CORS_ORIGINS=https://kitchen-cloud-app.vercel.app`; set Vercel `VITE_API_URL` to the actual Flask host URL ending in `/api`. See the [environment variable table](docs/deployment.md#required-environment-variables).
 
 ## API
 
