@@ -31,11 +31,22 @@ Optional query parameters:
 - `status`: one of the supported statuses, or `All`.
 - `outlet`: one of the supported outlet names, or `All`.
 
-Returns a JSON object with `tickets` and `summary`. Tickets are ordered by urgency; resolved tickets follow all active tickets. Summary counts are global even when filters are supplied:
+Returns a JSON object with `tickets` and `summary`. A new or reset demo database contains eight fixtures (`KP-101`–`KP-108`). Tickets are ordered by urgency, and summary counts remain global when filters are supplied.
+
+Example (abbreviated; the fresh demo set contains eight tickets):
 
 ```json
 {
-  "tickets": [],
+  "tickets": [
+    {
+      "ticket_code": "KP-101",
+      "outlet_name": "Gachibowli Kitchen",
+      "equipment_category": "Chiller / Freezer",
+      "priority": "Critical",
+      "status": "Open",
+      "sla_state": "SLA BREACHED"
+    }
+  ],
   "summary": {
     "open_count": 6,
     "breached_count": 1,
@@ -46,6 +57,8 @@ Returns a JSON object with `tickets` and `summary`. Tickets are ordered by urgen
 ```
 
 `open_count` means all non-resolved tickets, including assigned and in-progress tickets. An invalid filter returns HTTP 400 with an `error` message.
+
+In local PowerShell, inspect the sample set with `$demo = Invoke-RestMethod -Uri "http://localhost:5000/api/tickets"`. For a fresh/reset dataset, `$demo.tickets.Count` is `8`; the summary has 6 open, 1 breached, 2 escalating, and 2 resolved.
 
 ## `POST /api/tickets`
 
@@ -82,4 +95,4 @@ Returns the ticket's audit entries in ascending chronological order. Each entry 
 
 ## `POST /api/reset-demo`
 
-Deletes existing ticket and log rows, then creates the eight demo tickets and their initial/history logs. Returns a confirmation message and the new ticket objects. This endpoint is destructive and must only be used for demo data.
+Deletes existing ticket and log rows, then creates the eight demo tickets and their initial/history logs with deadlines relative to the reset time. Returns a confirmation message and the new ticket objects. This endpoint is destructive and must only be used for demo data.

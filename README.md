@@ -19,7 +19,25 @@ pip install -r requirements.txt
 python app.py
 ```
 
-The API starts at `http://localhost:5000`. The SQLite database is created at `backend\kitchenpulse.db` and seeded on first startup.
+The API starts at `http://localhost:5000`. The SQLite database at `backend\kitchenpulse.db` gets eight demo tickets on first startup if it has no tickets.
+
+## Sample data for testing
+
+The demo set covers one breached ticket, two nearing their SLA, three on-track tickets, and two resolved tickets with audit history. After starting the backend, inspect it with:
+
+```powershell
+$demo = Invoke-RestMethod -Uri "http://localhost:5000/api/tickets"
+$demo.tickets.Count
+$demo.summary
+```
+
+To restore the eight fixtures with fresh, relative SLA deadlines:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:5000/api/reset-demo"
+```
+
+Reset deletes all tickets and logs in that database. Use it only with local or disposable demo data. The Vercel frontend gets these fixtures from Flask; it will not show them until `VITE_API_URL` points to the deployed API.
 
 ## Start the frontend
 

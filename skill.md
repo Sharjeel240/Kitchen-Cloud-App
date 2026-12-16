@@ -42,7 +42,14 @@ The API computes state when it returns a ticket; the browser updates countdown l
 
 ## Demo fixture rules
 
-`initialize_db()` seeds the database only when it contains no tickets. The reset endpoint deliberately recreates eight records with deadlines relative to reset time: one breached, two within 30 minutes, three on track, and two resolved. Resolved examples include their full status history. Keep IDs, SLA states, outlet/category values, and audit trail examples covered by tests.
+`initialize_db()` seeds the database only when it contains no tickets. The reset endpoint recreates eight records with deadlines relative to reset time:
+
+- `KP-101`: breached chiller ticket at Gachibowli.
+- `KP-102` and `KP-103`: tickets nearing SLA at Madhapur and Kondapur.
+- `KP-104` through `KP-106`: on-track tickets across Open and In Progress.
+- `KP-107` and `KP-108`: resolved tickets with complete status history.
+
+After a local backend starts, use `GET /api/tickets` to confirm eight records, `open_count: 6`, one breached, two escalating, and two resolved. Use `POST /api/reset-demo` to refresh relative deadlines during testing; it deletes all current tickets and logs, so never call it against real or shared data. These fixtures come from Flask, not the static frontend; a Vercel deployment needs a working `VITE_API_URL` to display them.
 
 ## Change checklist
 

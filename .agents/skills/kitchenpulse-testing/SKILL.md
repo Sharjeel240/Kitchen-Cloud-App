@@ -43,6 +43,19 @@ npm run build
 
 Backend tests use temporary SQLite databases. Importing `backend.app` alone must not initialize or seed the developer's database; `backend.wsgi` initializes the database for the Gunicorn deployment entry point.
 
+## Demo fixtures
+
+A fresh local database receives eight sample tickets. With Flask running, refresh their relative SLA deadlines and verify the API response:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:5000/api/reset-demo"
+$demo = Invoke-RestMethod -Uri "http://localhost:5000/api/tickets"
+$demo.tickets.Count
+$demo.summary
+```
+
+Expect 8 tickets, 6 non-resolved, 1 breached, 2 escalating, and 2 resolved. Reset deletes every ticket and audit log in that database; only use it with disposable demo data. The fixtures live in Flask/SQLite, not in the Vercel bundle.
+
 ## Local end-to-end smoke check
 
 Start the backend from one terminal:
@@ -68,7 +81,7 @@ Check `http://localhost:5173` in a browser and verify:
 4. The Manage drawer loads the ticket's audit history.
 5. At a narrow viewport, navigation and forms remain usable; the queue can scroll horizontally.
 
-The backend runs at `http://127.0.0.1:5000`; Vite proxies no API routes, so the browser uses the configured local API URL. For Vercel deployment checks, follow `.agents/skills/kitchenpulse-vercel-deploy/SKILL.md` and verify `VITE_API_URL` and the backend's exact `CORS_ORIGINS`.
+The backend runs at `http://127.0.0.1:5000`; Vite proxies no API routes, so the browser uses the configured local API URL. The Vercel frontend shows these fixtures only when `VITE_API_URL` points to a running Flask API. For deployment checks, follow `.agents/skills/kitchenpulse-vercel-deploy/SKILL.md` and verify `VITE_API_URL` and the backend's exact `CORS_ORIGINS`.
 
 ## Runtime API checklist
 
