@@ -103,6 +103,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .empty-state { padding: 35px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; }.empty-state>span { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #5f9270; background: #edf5ef; margin-bottom: 12px; }.empty-state strong { color: #44554a; font-size: 12px; }.empty-state p { color: #929c94; font-size: 10px; margin: 5px 0 0; }
 .page-footer { display: flex; align-items: center; justify-content: space-between; color: #9aa39c; font-size: 9px; padding: 21px 2px 0; }.page-footer>span:last-child { display: inline-flex; align-items: center; gap: 6px; }.page-footer svg { color: #69a17b; }.footer-dot { color: #bdc6be; margin: 0 3px; }
 .alert { display: flex; align-items: center; gap: 8px; border-radius: 8px; padding: 10px 12px; margin: -12px 0 17px; font-size: 11px; }.alert-error { color: #a5473f; background: #fff0ed; border: 1px solid #f6ddd9; }.alert-success { color: #36734d; background: #edf7ef; border: 1px solid #dfede2; margin: 0 0 12px; }
+.api-status-note { display: flex; align-items: center; gap: 6px; margin: -8px 0 14px; color: #7b6a48; font-size: 10px; line-height: 1.4; }.api-status-note svg { flex: 0 0 auto; color: #ad8b4e; }
 
 /* Outlet portal */
 .portal-shell { padding-top: 36px; }.portal-shell .page-heading { margin-bottom: 25px; }.portal-shell .page-heading h1 { font-size: clamp(25px, 2.5vw, 33px); }

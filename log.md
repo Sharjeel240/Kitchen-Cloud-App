@@ -15,6 +15,7 @@ This log records meaningful product, API, data, and documentation changes. Add e
 - Fixed the Vercel root `NOT_FOUND` deployment path by adding repository-root build/output settings for the nested Vite app and documenting the correct project root.
 - Fixed the live-site flash/crash caused by Vercel returning the SPA HTML for `/api/tickets`; invalid or non-JSON API responses now surface an actionable error instead of clearing the dashboard.
 - Configured the Render Blueprint's persistent SQLite path and Vercel production CORS origin, documented the exact host variables, and made production frontend builds require an explicit HTTPS `VITE_API_URL`.
+- Normalized API base/path joining and replaced the operations-page red error banner with a compact non-red status note while preserving the diagnostic.
 
 ### Verified
 

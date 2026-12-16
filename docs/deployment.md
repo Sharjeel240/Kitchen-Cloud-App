@@ -16,7 +16,7 @@ SQLite requires persistent storage. The Render Blueprint selects a paid web serv
 | --- | --- | --- |
 | Render (Flask API) | `KITCHENPULSE_DB_PATH` | `/var/data/kitchenpulse.db` — must remain under the mounted persistent disk. Already set in `render.yaml`. |
 | Render (Flask API) | `CORS_ORIGINS` | `https://kitchen-cloud-app.vercel.app` — exact Vercel production origin. Already set in `render.yaml`; add approved preview origins as comma-separated values if needed. |
-| Vercel (frontend build) | `VITE_API_URL` | `https://<actual-render-service-host>.onrender.com/api` — copy the host assigned to the Flask service in Render; keep `/api` at the end. Set for Production and any Preview environment that should use the API. |
+| Vercel (frontend build) | `VITE_API_URL` | `https://YOUR-RENDER-SERVICE.onrender.com/api` — replace `YOUR-RENDER-SERVICE` with the actual Render service hostname. Keep `/api` at the end with no trailing slash. Set for Production and any Preview environment that should use the API. |
 
 `PORT` is provided by Render and should not be set manually. `frontend/.env.example` shows the Vite variable's shape. `VITE_API_URL` is embedded in the public frontend build, so it must contain only the API base URL and no credentials.
 
@@ -35,13 +35,13 @@ The existing Render Blueprint builds and serves both frontend and API as a fallb
 
 1. Import the same Git repository into Vercel.
 2. Leave **Root Directory** at the repository root. The root `vercel.json` runs `npm ci --prefix frontend`, builds with `npm run build --prefix frontend`, and publishes `frontend/dist`.
-3. Copy the actual Render service hostname into Vercel's Production environment variable `VITE_API_URL`, with `/api` appended (for example `https://<actual-render-service-host>.onrender.com/api`). Set the same variable for each Preview environment that should connect to that API. Vite variables are public browser-build values; never place secrets in them.
+3. Replace `YOUR-RENDER-SERVICE` with the actual Render hostname and add `VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com/api` to Vercel's Production environment variables. Do not include a trailing slash. Set the same variable for each Preview environment that should connect to that API. Vite variables are public browser-build values; never place secrets in them.
 4. Deploy a Preview. Verify the home page, static assets, direct URL navigation/refresh, and API calls. Then deploy Production and add its exact domain to the Render `CORS_ORIGINS` allow-list.
 5. Verify the Vercel site loads ticket data from Render and that ticket changes persist after the API service restarts.
 
 If configuring Vercel with Root Directory set to `frontend` instead, the repository-root `vercel.json` will not apply. Use the `frontend/vercel.json` SPA fallback, Vite's `npm run build` command, and `dist` output directory in that setup.
 
-The UI expects the request `${VITE_API_URL}/tickets` to return JSON containing `tickets` and the four summary counts. In production, the frontend no longer falls back to the Vercel site's `/api` path when `VITE_API_URL` is missing; it shows an actionable configuration error instead. Verify `GET https://<actual-render-service-host>.onrender.com/api/tickets` returns JSON before building/deploying the Vercel frontend.
+The UI requests `${VITE_API_URL}/tickets`; the API client trims trailing slashes from the base and leading slashes from route paths, producing exactly `https://YOUR-RENDER-SERVICE.onrender.com/api/tickets`. In production, it never falls back to the Vercel site's relative `/api` path. Verify the actual Render URL returns JSON before building/deploying the Vercel frontend.
 
 ### Troubleshooting Vercel `NOT_FOUND`
 

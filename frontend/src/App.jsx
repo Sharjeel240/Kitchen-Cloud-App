@@ -29,6 +29,10 @@ const SLA_PREVIEW = {
   "Plumbing / Electrical": { priority: "Standard", time: "24 hours", icon: Wrench },
 };
 
+function apiUrl(path) {
+  return `${API}/${path.replace(/^\/+/, "")}`;
+}
+
 async function request(path, options = {}) {
   if (!API) {
     throw new Error("VITE_API_URL is missing. Set it to the Flask API URL ending in /api, then redeploy.");
@@ -36,7 +40,7 @@ async function request(path, options = {}) {
   if (!API.endsWith("/api") || (import.meta.env.PROD && !API.startsWith("https://"))) {
     throw new Error("VITE_API_URL must be the HTTPS Flask API base URL ending in /api.");
   }
-  const response = await fetch(`${API}${path}`, {
+  const response = await fetch(apiUrl(path), {
     headers: { "Content-Type": "application/json", ...options.headers },
     ...options,
   });
@@ -195,7 +199,7 @@ function OpsView({ tickets, summary, now, onManage, onReset, loading, resetting,
       <PageHeading eyebrow={`${new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · Hyderabad, IN`} title="Operations command" description="A clear view of every kitchen, every repair, and every SLA." right={
         <span className="coverage-pill"><Activity size={15} /> <strong>4</strong> outlets monitored</span>
       } />
-      {error && <div className="alert alert-error"><CircleAlert size={17} />{error}</div>}
+      {error && <p className="api-status-note" role="status"><CircleAlert size={14} />{error}</p>}
       <section className="kpi-grid" aria-label="Ticket summary">
         <KpiCard label="Open tickets" value={summary.open_count ?? 0} detail="Across all outlets" tone="dark" icon={TicketCheck} trend={<ArrowUpRight size={15} />} />
         <KpiCard label="SLA breached" value={summary.breached_count ?? 0} detail={summary.breached_count ? "Needs immediate attention" : "All clear right now"} tone="red" icon={CircleAlert} trend={summary.breached_count ? "ACTION" : "CLEAR"} />
