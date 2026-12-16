@@ -1,5 +1,7 @@
 # KitchenPulse
 
+*Kitchen-Cloud-App maintenance portal.*
+
 KitchenPulse is a responsive maintenance portal for multi-outlet kitchens. It includes a public outlet ticketing view, a live SLA-prioritized operations queue, vendor dispatch, and a timestamped ticket audit trail.
 
 ## Requirements
