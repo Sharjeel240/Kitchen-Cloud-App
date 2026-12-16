@@ -12,7 +12,7 @@ KitchenPulse is a responsive maintenance portal for multi-outlet kitchens. It in
 ## Start the backend
 
 ```powershell
-cd kitchenpulse\backend
+cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -26,7 +26,7 @@ The API starts at `http://localhost:5000`. The SQLite database is created at `ba
 In another terminal:
 
 ```powershell
-cd kitchenpulse\frontend
+cd frontend
 npm install
 npm run dev
 ```
