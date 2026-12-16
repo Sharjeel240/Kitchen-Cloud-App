@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: kitchenpulse
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    disk:
+      name: kitchenpulse-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: KITCHENPULSE_DB_PATH
+        value: /var/data/kitchenpulse.db

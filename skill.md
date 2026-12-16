@@ -1,0 +1,53 @@
+---
+name: kitchenpulse-operations
+description: Use when changing KitchenPulse tickets, SLA rules, dispatch workflows, audit history, demo fixtures, or related documentation.
+---
+
+# KitchenPulse operations domain
+
+This document is the domain reference for KitchenPulse. The invokable agent skill is at `.agents/skills/kitchenpulse-operations/SKILL.md`; it points contributors here for the current business rules.
+
+## Ticket lifecycle
+
+- Ticket statuses, in display order: `Open` → `Technician Assigned` → `In Progress` → `Resolved`.
+- Allowed outlets: Madhapur Kitchen, Gachibowli Kitchen, Kondapur Kitchen, and Banjara Hills Kitchen.
+- Allowed equipment: Chiller / Freezer, Gas / Exhaust, POS / Billing, and Plumbing / Electrical.
+- The database stores an integer ID. The public display code is `KP-` followed by that ID (the eight initial demo records are `KP-101` through `KP-108`).
+- Outlet managers can submit without an account. Central operations can assign a vendor, change status, and add notes from the ticket drawer.
+
+## Backend-owned SLA policy
+
+| Equipment category | Priority | Deadline from creation |
+| --- | --- | --- |
+| Chiller / Freezer | Critical | 2 hours |
+| Gas / Exhaust | Critical | 2 hours |
+| POS / Billing | High | 4 hours |
+| Plumbing / Electrical | Standard | 24 hours |
+
+The client may preview this policy, but `backend/app.py` recalculates it when a ticket is created. For every non-resolved ticket, the live state is:
+
+- Less than 0 seconds remaining: `SLA BREACHED`.
+- 0 through 1,800 seconds remaining: `ESCALATING SOON`.
+- More than 1,800 seconds remaining: `ON TRACK`.
+- A `Resolved` ticket is always `RESOLVED`, regardless of its original deadline.
+
+The API computes state when it returns a ticket; the browser updates countdown labels every second and refreshes the API queue periodically. This MVP does not send email/SMS alerts, run a background escalation worker, or automatically change ticket status when a deadline passes. Describe these as future integrations, not implemented behavior.
+
+## Dispatch and history
+
+- Creation records the reporter and adds a first audit event with a null `status_from`, `status_to = Open`, and `Ticket raised by <name>`.
+- Updates to status, vendor assignment, or a provided note are recorded in `ticket_logs`. Preserve chronological ordering when reading history.
+- The preset vendor list is maintained in the frontend. The backend accepts a custom vendor string, so new presets do not require a database enum migration.
+- Use UTC ISO-8601 timestamps in backend-generated values. Keep seeded events and newly written audit events comparable and chronological.
+
+## Demo fixture rules
+
+`initialize_db()` seeds the database only when it contains no tickets. The reset endpoint deliberately recreates eight records with deadlines relative to reset time: one breached, two within 30 minutes, three on track, and two resolved. Resolved examples include their full status history. Keep IDs, SLA states, outlet/category values, and audit trail examples covered by tests.
+
+## Change checklist
+
+1. Identify the source-of-truth implementation and any existing test before editing.
+2. Make business-rule changes in the backend first; then update frontend previews/badges and seed scenarios.
+3. Add a focused test for the changed boundary or side effect (especially SLA boundaries and audit ordering).
+4. Update `docs/features.md`, `docs/api.md` when relevant, and this file when a domain rule changes.
+5. Add a dated `log.md` entry and run the backend tests and frontend production build.

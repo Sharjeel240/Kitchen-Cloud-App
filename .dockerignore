@@ -1,0 +1,7 @@
+.git
+**/__pycache__/
+**/*.py[cod]
+backend/.venv/
+backend/kitchenpulse.db*
+frontend/node_modules/
+frontend/dist/
