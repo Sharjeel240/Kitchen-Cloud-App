@@ -11,10 +11,12 @@ This file is the working agreement for people and coding agents changing Kitchen
 | Outlet and operations interfaces | `frontend/src/App.jsx` |
 | Shared visual system and responsive rules | `frontend/src/styles.css` |
 | Container and hosted deployment configuration | `Dockerfile`, `render.yaml` |
+| Vercel build and SPA routing | `vercel.json`, `frontend/vercel.json` |
 | Feature descriptions | `docs/features.md` |
 | API contract | `docs/api.md` |
 | Local development and verification | `docs/development.md` |
 | Domain rules and change procedure | `skill.md` |
+| Application testing procedure | `.agents/skills/kitchenpulse-testing/SKILL.md` |
 | Project change history | `log.md` |
 
 ## Product invariants
@@ -30,7 +32,7 @@ This file is the working agreement for people and coding agents changing Kitchen
 
 1. Read the affected implementation and its tests before editing.
 2. Keep changes focused and preserve the two-table SQLite data model unless a requested feature requires a documented migration.
-3. Validate backend changes with `cd backend; .\.venv\Scripts\python.exe -m unittest -v` (or `python -m unittest -v` in an activated environment).
+3. Follow `.agents/skills/kitchenpulse-testing/SKILL.md`; validate backend changes with `cd backend; .\.venv\Scripts\python.exe -m unittest -v` (or `python -m unittest -v` in an activated environment).
 4. Validate frontend changes with `cd frontend; npm run build`.
 5. For UI behavior, verify both the desktop operations queue and the mobile layout; for API behavior, test validation, side effects, and audit history.
 6. Never commit generated databases, virtual environments, `node_modules`, or build output.
@@ -42,7 +44,9 @@ Update documentation in the same change as behavior:
 - User-visible workflow or SLA rule: update `docs/features.md` and `skill.md`.
 - Endpoint, validation, or response contract: update `docs/api.md`.
 - Setup, tooling, or test-command change: update `docs/development.md` and the quick-start in `README.md`.
+- Test workflow or test coverage change: update the KitchenPulse testing skill and the verification section in `docs/development.md`.
 - Deployment or hosting change: update `docs/deployment.md`, `Dockerfile`/`render.yaml`, and the change log.
+- Vercel hosting change: update `.agents/skills/kitchenpulse-vercel-deploy/SKILL.md`, the applicable `vercel.json`, and `docs/deployment.md`.
 - Meaningful project change: add a dated entry to `log.md`.
 - New invariant or recurring implementation guidance: update this file.
 

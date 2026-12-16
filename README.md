@@ -35,9 +35,9 @@ Open `http://localhost:5173`. To point the frontend at another API, set `VITE_AP
 
 ## Public deployment
 
-The app is prepared for Render in [`render.yaml`](render.yaml), but it does not yet have a public deployment URL. Follow the [deployment guide](docs/deployment.md) to connect this repository to Render and create the service. Render's persistent SQLite disk requires a paid service plan.
+The deployment target is a Vercel-hosted frontend with the Flask API on Render so ticket data remains on persistent SQLite storage. No public deployment URL is configured yet. Follow the [deployment guide](docs/deployment.md) and [Vercel deployment skill](.agents/skills/kitchenpulse-vercel-deploy/SKILL.md) to configure both services.
 
-This MVP has no authentication. Do not use real operational data or expose the admin actions publicly until access controls are implemented.
+The Render SQLite disk requires a paid service plan. This MVP has no authentication; do not use real operational data or expose admin actions publicly until access controls are implemented.
 
 ## API
 
@@ -53,7 +53,9 @@ This MVP has no authentication. Do not use real operational data or expose the a
 - [Feature guide](docs/features.md) — portals, SLA rules, audit history, and current MVP boundaries
 - [API reference](docs/api.md) — endpoint contracts, validation, and response fields
 - [Development guide](docs/development.md) — setup, tests, and maintenance procedures
-- [Deployment guide](docs/deployment.md) — Render setup, persistent SQLite storage, and release checklist
+- [Deployment guide](docs/deployment.md) — Vercel frontend, Render API, persistent SQLite storage, and release checklist
 - [Contributor and agent guide](agent.md) — project invariants and documentation upkeep
 - [KitchenPulse operations skill](skill.md) — domain rules for future feature work
+- [KitchenPulse testing skill](.agents/skills/kitchenpulse-testing/SKILL.md) — test and smoke-check procedures
+- [Vercel deployment skill](.agents/skills/kitchenpulse-vercel-deploy/SKILL.md) — deploy the Vite site and connect the API safely
 - [Change log](log.md) — dated record of meaningful project changes

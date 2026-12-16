@@ -1,3 +1,7 @@
+import os
+import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +20,33 @@ class KitchenPulseApiTests(unittest.TestCase):
     def tearDown(self):
         kitchenpulse.DATABASE = self.original_database
         self.directory.cleanup()
+
+    def test_import_is_inert_and_wsgi_initializes_demo_database(self):
+        database_path = Path(self.directory.name) / "wsgi.db"
+        environment = os.environ.copy()
+        environment["KITCHENPULSE_DB_PATH"] = str(database_path)
+        project_root = Path(__file__).resolve().parents[1]
+
+        subprocess.run(
+            [sys.executable, "-c", "import backend.app"],
+            cwd=project_root,
+            env=environment,
+            check=True,
+        )
+        self.assertFalse(database_path.exists())
+
+        subprocess.run(
+            [sys.executable, "-c", "import backend.wsgi"],
+            cwd=project_root,
+            env=environment,
+            check=True,
+        )
+        db = sqlite3.connect(database_path)
+        try:
+            count = db.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
+        finally:
+            db.close()
+        self.assertEqual(count, 8)
 
     def test_create_ticket_calculates_priority_sla_and_initial_log(self):
         response = self.client.post("/api/tickets", json={

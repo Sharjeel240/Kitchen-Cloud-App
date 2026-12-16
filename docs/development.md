@@ -41,20 +41,38 @@ Build the frontend from `frontend`:
 npm run build
 ```
 
-The API tests use a temporary database. Starting the app initializes `backend/kitchenpulse.db` and seeds it only when the ticket table is empty. The reset endpoint is the intended way to reload demo data.
+The API tests use isolated temporary databases and do not reset local demo data. Starting the app initializes `backend/kitchenpulse.db` and seeds it only when the ticket table is empty. The reset endpoint is the intended way to reload demo data. See the [KitchenPulse testing skill](../.agents/skills/kitchenpulse-testing/SKILL.md) for the full smoke-check procedure.
+
+## APIs required by the application
+
+The React UI expects the Flask API at `http://localhost:5000/api` in development (or same-origin `/api` in the production bundle):
+
+| Method and path | Used for | Required to load the website? |
+| --- | --- | --- |
+| `GET /api/tickets` | Load, filter, and refresh the operations queue and ticket lookup | Yes |
+| `POST /api/tickets` | Submit a new outlet maintenance request | Ticket submission only |
+| `PATCH /api/tickets/:id` | Save status, vendor assignment, and notes | Operations updates only |
+| `GET /api/tickets/:id/logs` | Load the selected ticket's audit timeline | Ticket drawer only |
+| `POST /api/reset-demo` | Restore the eight demo fixtures from the Reset Demo Data control | Demo reset only |
+| `GET /api/health` | Deployment health check and manual API smoke check | No; deployment monitoring |
+
+Start the backend before opening the frontend. A normal app startup creates the database and seeds it if empty; manually calling the reset endpoint is not required.
 
 ## Code map
 
 - `backend/app.py`: Flask routes, SQLite setup, seed data, input validation, priority/SLA computation, and audit persistence.
+- `backend/wsgi.py`: production WSGI entry point; initializes the database before Gunicorn serves requests.
 - `backend/test_app.py`: API behavior tests for ticket creation, queue ordering, updates, and demo reset.
 - `frontend/src/App.jsx`: API client, navigation, outlet form and lookup, operations dashboard, ticket management drawer.
 - `frontend/src/styles.css`: Tailwind directives, component styles, responsive breakpoints, and interaction states.
 - `frontend/tailwind.config.js`: Tailwind content paths and theme configuration.
-- `Dockerfile` and `render.yaml`: single-origin Render deployment with persistent SQLite storage.
+- `vercel.json`: Vercel repository-root build/output configuration and SPA rewrites.
+- `frontend/vercel.json`: alternative Vercel configuration when the project root is set to `frontend`.
+- `Dockerfile` and `render.yaml`: optional all-in-one Render deployment with persistent SQLite storage.
 
 ## Documentation ownership
 
-Use [agent.md](../agent.md) for contribution rules and [skill.md](../skill.md) for domain invariants. Update [features.md](features.md) for behavior changes, [api.md](api.md) for contract changes, and this document when setup or validation changes. Record meaningful changes in [log.md](../log.md).
+Use [agent.md](../agent.md) for contribution rules and [skill.md](../skill.md) for domain invariants. Use the [Vercel deployment skill](../.agents/skills/kitchenpulse-vercel-deploy/SKILL.md) for hosted frontend setup. Update [features.md](features.md) for behavior changes, [api.md](api.md) for contract changes, and this document when setup or validation changes. Record meaningful changes in [log.md](../log.md).
 
 ## Common maintenance tasks
 

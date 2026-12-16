@@ -12,7 +12,7 @@ Before changing ticket or dispatch behavior, read the repository's [`skill.md`](
 1. Trace the relevant route and UI call site; the backend in `backend/app.py` owns validation, priority, deadlines, and persisted audit history.
 2. Keep shared outlet, equipment, priority, and status values aligned between backend validation, frontend controls, fixtures, and docs.
 3. Preserve chronological UTC ISO-8601 log ordering and the initial `Open` audit event.
-4. Add or adjust focused tests in `backend/test_app.py` for changed API behavior, then run `python -m unittest -v` from `backend`.
+4. Use `.agents/skills/kitchenpulse-testing/SKILL.md` when validating a behavior change; add or adjust focused tests in `backend/test_app.py`, then run `python -m unittest -v` from `backend`.
 5. Run `npm run build` from `frontend` after UI changes.
 6. Update `docs/features.md` for product behavior, `docs/api.md` for contract changes, `skill.md` for domain-rule changes, and `log.md` for meaningful work.
 

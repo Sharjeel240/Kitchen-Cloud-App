@@ -53,6 +53,7 @@ First startup seeds the database only if it has no ticket rows. The reset endpoi
 ## Current product boundaries
 
 - Outlet tracking and operations views are intentionally unauthenticated in this MVP.
-- CORS is enabled for local frontend/backend development; restrict origins and add authentication/authorization before exposing a deployment to the public internet.
+- CORS allows local frontend/backend development by default and can be restricted with `CORS_ORIGINS`; configure the exact Vercel frontend origins before cross-origin API use.
+- For the Vercel target, the static frontend is hosted on Vercel and the Flask API remains on Render so SQLite data is stored on a persistent disk.
 - The database is a single SQLite file with no migration framework. Back up `backend/kitchenpulse.db` before manual changes.
 - Vendor assignment is recorded; no vendor notification or external dispatch integration is implemented.

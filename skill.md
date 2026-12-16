@@ -5,7 +5,7 @@ description: Use when changing KitchenPulse tickets, SLA rules, dispatch workflo
 
 # KitchenPulse operations domain
 
-This document is the domain reference for KitchenPulse. The invokable agent skill is at `.agents/skills/kitchenpulse-operations/SKILL.md`; it points contributors here for the current business rules.
+This document is the domain reference for KitchenPulse. The invokable operations skill is at `.agents/skills/kitchenpulse-operations/SKILL.md`; it points contributors here for the current business rules. Use `.agents/skills/kitchenpulse-testing/SKILL.md` for test and smoke-check procedures. Use `.agents/skills/kitchenpulse-vercel-deploy/SKILL.md` for Vercel frontend deployment and backend-origin configuration.
 
 ## Ticket lifecycle
 
@@ -51,3 +51,18 @@ The API computes state when it returns a ticket; the browser updates countdown l
 3. Add a focused test for the changed boundary or side effect (especially SLA boundaries and audit ordering).
 4. Update `docs/features.md`, `docs/api.md` when relevant, and this file when a domain rule changes.
 5. Add a dated `log.md` entry and run the backend tests and frontend production build.
+
+## Testing the application
+
+- Run backend unit tests from `backend` with `python -m unittest -v`. The suite uses isolated temporary SQLite files.
+- Build the frontend from `frontend` with `npm run build`.
+- For an end-to-end smoke check, start Flask and Vite in separate terminals, confirm `GET /api/health` returns `{"status":"ok"}`, then open `http://localhost:5173` and verify the seeded queue loads.
+- Use `.agents/skills/kitchenpulse-testing/SKILL.md` for the repeatable checklist, browser checks, and runtime API map.
+
+## Related project skills
+
+- **`kitchenpulse-operations`** — ticket lifecycle, priority/SLA rules, dispatch, audit history, and demo fixtures.
+- **`kitchenpulse-testing`** — backend tests, frontend build, API smoke checks, and safe test-data handling.
+- **`kitchenpulse-vercel-deploy`** — Vercel SPA hosting, Render API connectivity, CORS, and deployment checks.
+
+Routine Vercel deployment should use the Vercel deployment skill together with the testing skill; consult the operations skill when changing business rules.

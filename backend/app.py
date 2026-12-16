@@ -338,8 +338,6 @@ def reset_demo():
     return jsonify({"message": "Demo data reset.", "tickets": tickets})
 
 
-initialize_db()
-
-
 if __name__ == "__main__":
+    initialize_db()
     app.run(host="127.0.0.1", port=5000)
