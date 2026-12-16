@@ -23,6 +23,8 @@ The supported target architecture is a Vercel-hosted Vite frontend calling the e
 4. Deploy a Preview, verify direct SPA routes and assets load, and inspect browser network requests for `/api/tickets`.
 5. Promote to Production only after the backend CORS origin includes the production Vercel domain.
 
+Verify that `/api/tickets` returns JSON with `tickets` and `summary`, not the Vercel HTML app shell. A successful `200 text/html` response is still a misconfiguration; set `VITE_API_URL` to the real backend URL ending in `/api`. The frontend reports this failure without crashing.
+
 If the Vercel project is intentionally configured with **Root Directory** set to `frontend`, Vercel will use `frontend/vercel.json` instead; select Vite with `npm run build` and output directory `dist`.
 
 ### Fixing a Vercel `NOT_FOUND` deployment

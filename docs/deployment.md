@@ -31,6 +31,8 @@ The existing Render Blueprint builds and serves both frontend and API as a fallb
 
 If configuring Vercel with Root Directory set to `frontend` instead, the repository-root `vercel.json` will not apply. Use the `frontend/vercel.json` SPA fallback, Vite's `npm run build` command, and `dist` output directory in that setup.
 
+The UI expects `/api/tickets` to return JSON containing `tickets` and the four summary counts. If the Vercel site appears briefly and then disappears, check the browser console and Network panel: a `200` response with `text/html` for `/api/tickets` means the frontend is calling the Vercel SPA instead of the API. Set `VITE_API_URL` to the actual backend URL ending in `/api`, then redeploy. The frontend now displays an API configuration error instead of crashing on that response.
+
 ### Troubleshooting Vercel `NOT_FOUND`
 
 - Check the Vercel deployment uses a commit that includes the root `vercel.json`.

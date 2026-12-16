@@ -11,6 +11,7 @@ const API = (
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? "http://localhost:5000/api" : "/api")
 ).replace(/\/$/, "");
+const SUMMARY_FIELDS = ["open_count", "breached_count", "escalating_count", "resolved_count"];
 const OUTLETS = [
   "Madhapur Kitchen", "Gachibowli Kitchen", "Kondapur Kitchen", "Banjara Hills Kitchen",
 ];
@@ -33,9 +34,27 @@ async function request(path, options = {}) {
     headers: { "Content-Type": "application/json", ...options.headers },
     ...options,
   });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
+  let body;
+  try {
+    body = await response.json();
+  } catch {
+    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    throw new Error("The API returned a page instead of JSON. Check VITE_API_URL and redeploy.");
+  }
+  if (!response.ok) throw new Error(body?.error || `Request failed (${response.status})`);
   return body;
+}
+
+function requireTicketResponse(data) {
+  if (
+    !data ||
+    !Array.isArray(data.tickets) ||
+    !data.summary ||
+    SUMMARY_FIELDS.some((field) => !Number.isFinite(data.summary[field]))
+  ) {
+    throw new Error("The API response is not a KitchenPulse ticket response. Check VITE_API_URL.");
+  }
+  return data;
 }
 
 function formatRemaining(seconds) {
@@ -421,9 +440,10 @@ export default function App() {
       if (activeFilters.status !== "All") params.set("status", activeFilters.status);
       if (activeFilters.outlet !== "All") params.set("outlet", activeFilters.outlet);
       const query = params.toString();
-      const data = await request(`/tickets${query ? `?${query}` : ""}`);
+      const data = requireTicketResponse(await request(`/tickets${query ? `?${query}` : ""}`));
+      const unfilteredData = query ? requireTicketResponse(await request("/tickets")) : data;
       setTickets(data.tickets);
-      setAllTickets(query ? (await request("/tickets")).tickets : data.tickets);
+      setAllTickets(unfilteredData.tickets);
       setSummary(data.summary);
       setError("");
       return data;
