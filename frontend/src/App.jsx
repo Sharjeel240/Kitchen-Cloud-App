@@ -11,6 +11,8 @@ const API = (
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? "http://localhost:5000/api" : "")
 ).trim().replace(/\/+$/, "");
+const DEMO_MODE = !API;
+const DEMO_STORAGE_KEY = "kitchenpulse.browser-demo.v1";
 const SUMMARY_FIELDS = ["open_count", "breached_count", "escalating_count", "resolved_count"];
 const OUTLETS = [
   "Madhapur Kitchen", "Gachibowli Kitchen", "Kondapur Kitchen", "Banjara Hills Kitchen",
@@ -33,9 +35,205 @@ function apiUrl(path) {
   return `${API}/${path.replace(/^\/+/, "")}`;
 }
 
+function createDemoStore() {
+  const now = Date.now();
+  const seed = [
+    ["Gachibowli Kitchen", "Chiller / Freezer", "Open", "Walk-in chiller holding at 12°C", "Ananya Rao", -20, null],
+    ["Madhapur Kitchen", "Gas / Exhaust", "Technician Assigned", "Exhaust hood vibration and weak extraction", "Rohit Mehta", 12, "SafeFlame Gas Works"],
+    ["Kondapur Kitchen", "POS / Billing", "Open", "Front counter POS terminal will not print receipts", "Sana Khan", 24, null],
+    ["Banjara Hills Kitchen", "Plumbing / Electrical", "Open", "Prep sink drain is backing up", "Vikram Das", 720, null],
+    ["Madhapur Kitchen", "Chiller / Freezer", "In Progress", "Under-counter freezer door seal is loose", "Priya Nair", 96, "CoolTech Refrigeration"],
+    ["Gachibowli Kitchen", "POS / Billing", "Open", "Kitchen display screen intermittently disconnects", "Arjun Reddy", 160, null],
+    ["Kondapur Kitchen", "Gas / Exhaust", "Resolved", "Burner ignition was inconsistent on line two", "Maya Iyer", -180, "SafeFlame Gas Works"],
+    ["Banjara Hills Kitchen", "Plumbing / Electrical", "Resolved", "Dishwasher outlet tripped during service", "Neel Shah", -360, "QuickFix Facility Services"],
+  ];
+  const tickets = [];
+  const logs = [];
+
+  seed.forEach(([outlet, equipment, status, issue, manager, minutesToDeadline, vendor], index) => {
+    const id = 101 + index;
+    const slaHours = Number.parseInt(SLA_PREVIEW[equipment].time, 10);
+    const deadline = now + minutesToDeadline * 60_000;
+    const created = deadline - slaHours * 3_600_000;
+    tickets.push({
+      id,
+      outlet_name: outlet,
+      equipment_category: equipment,
+      priority: SLA_PREVIEW[equipment].priority,
+      issue_summary: issue,
+      reported_by: manager,
+      status,
+      sla_deadline: new Date(deadline).toISOString(),
+      assigned_vendor: vendor,
+      created_at: new Date(created).toISOString(),
+    });
+    const addLog = (statusFrom, statusTo, note, timestamp) => logs.push({
+      id: logs.length + 1,
+      ticket_id: id,
+      status_from: statusFrom,
+      status_to: statusTo,
+      note,
+      updated_at: new Date(timestamp).toISOString(),
+    });
+    addLog(null, "Open", `Ticket raised by ${manager}`, created);
+    if (["Technician Assigned", "In Progress", "Resolved"].includes(status)) {
+      addLog("Open", "Technician Assigned", `Assigned to ${vendor || "service partner"}`, created + 8 * 60_000);
+    }
+    if (["In Progress", "Resolved"].includes(status)) {
+      addLog("Technician Assigned", "In Progress", "Technician is on site and diagnosing the issue", created + 22 * 60_000);
+    }
+    if (status === "Resolved") {
+      addLog("In Progress", "Resolved", "Repair completed and verified by outlet manager", created + 45 * 60_000);
+    }
+  });
+
+  return { tickets, logs, nextId: 109, nextLogId: logs.length + 1 };
+}
+
+function readDemoStore() {
+  const stored = window.localStorage.getItem(DEMO_STORAGE_KEY);
+  if (!stored) {
+    const initial = createDemoStore();
+    window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(initial));
+    return initial;
+  }
+  try {
+    return JSON.parse(stored);
+  } catch {
+    throw new Error("Browser demo data is invalid. Use Reset demo data to restore the sample tickets.");
+  }
+}
+
+function saveDemoStore(store) {
+  window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
+}
+
+function demoTicket(ticket) {
+  const seconds = (new Date(ticket.sla_deadline).getTime() - Date.now()) / 1000;
+  return {
+    ...ticket,
+    ticket_code: `KP-${ticket.id}`,
+    sla_state: ticket.status === "Resolved" ? "RESOLVED"
+      : seconds < 0 ? "SLA BREACHED"
+        : seconds <= 1800 ? "ESCALATING SOON" : "ON TRACK",
+    time_remaining_seconds: ticket.status === "Resolved" ? 0 : seconds,
+  };
+}
+
+function demoSummary(tickets) {
+  const items = tickets.map(demoTicket);
+  return {
+    open_count: items.filter((ticket) => ticket.status !== "Resolved").length,
+    breached_count: items.filter((ticket) => ticket.sla_state === "SLA BREACHED").length,
+    escalating_count: items.filter((ticket) => ticket.sla_state === "ESCALATING SOON").length,
+    resolved_count: items.filter((ticket) => ticket.status === "Resolved").length,
+  };
+}
+
+function demoRequest(path, options) {
+  const [route, queryString = ""] = path.replace(/^\/+/, "").split("?");
+  const method = options.method || "GET";
+  const query = new URLSearchParams(queryString);
+
+  if (route === "reset-demo" && method === "POST") {
+    const fresh = createDemoStore();
+    saveDemoStore(fresh);
+    return { message: "Browser demo data reset.", tickets: fresh.tickets.map(demoTicket) };
+  }
+
+  const store = readDemoStore();
+
+  if (route === "tickets" && method === "GET") {
+    const urgency = { "SLA BREACHED": 0, "ESCALATING SOON": 1, "ON TRACK": 2, RESOLVED: 3 };
+    const tickets = store.tickets
+      .filter((ticket) => !query.get("status") || query.get("status") === "All" || ticket.status === query.get("status"))
+      .filter((ticket) => !query.get("outlet") || query.get("outlet") === "All" || ticket.outlet_name === query.get("outlet"))
+      .map(demoTicket)
+      .sort((a, b) => urgency[a.sla_state] - urgency[b.sla_state] || a.sla_deadline.localeCompare(b.sla_deadline));
+    return { tickets, summary: demoSummary(store.tickets) };
+  }
+
+  if (route === "tickets" && method === "POST") {
+    const payload = JSON.parse(options.body || "{}");
+    const preview = SLA_PREVIEW[payload.equipment_category];
+    if (!OUTLETS.includes(payload.outlet_name) || !preview ||
+        typeof payload.issue_summary !== "string" || !payload.issue_summary.trim() || payload.issue_summary.trim().length > 500 ||
+        typeof payload.reported_by !== "string" || !payload.reported_by.trim() || payload.reported_by.trim().length > 120) {
+      throw new Error("Enter a valid outlet, equipment category, issue, and manager name.");
+    }
+    const now = Date.now();
+    const ticket = {
+      id: store.nextId++,
+      outlet_name: payload.outlet_name,
+      equipment_category: payload.equipment_category,
+      priority: preview.priority,
+      issue_summary: payload.issue_summary.trim(),
+      reported_by: payload.reported_by.trim(),
+      status: "Open",
+      sla_deadline: new Date(now + Number.parseInt(preview.time, 10) * 3_600_000).toISOString(),
+      assigned_vendor: null,
+      created_at: new Date(now).toISOString(),
+    };
+    store.tickets.push(ticket);
+    store.logs.push({
+      id: store.nextLogId++,
+      ticket_id: ticket.id,
+      status_from: null,
+      status_to: "Open",
+      note: `Ticket raised by ${ticket.reported_by}`,
+      updated_at: ticket.created_at,
+    });
+    saveDemoStore(store);
+    return demoTicket(ticket);
+  }
+
+  const logsMatch = route.match(/^tickets\/(\d+)\/logs$/);
+  if (logsMatch && method === "GET") {
+    const ticketId = Number(logsMatch[1]);
+    if (!store.tickets.some((ticket) => ticket.id === ticketId)) throw new Error("Ticket not found.");
+    return store.logs.filter((log) => log.ticket_id === ticketId)
+      .sort((a, b) => a.updated_at.localeCompare(b.updated_at) || a.id - b.id);
+  }
+
+  const ticketMatch = route.match(/^tickets\/(\d+)$/);
+  if (ticketMatch && method === "PATCH") {
+    const ticketId = Number(ticketMatch[1]);
+    const ticket = store.tickets.find((item) => item.id === ticketId);
+    if (!ticket) throw new Error("Ticket not found.");
+    const payload = JSON.parse(options.body || "{}");
+    if (payload.status && !STATUSES.includes(payload.status)) throw new Error("Select a valid status.");
+    const previousStatus = ticket.status;
+    const previousVendor = ticket.assigned_vendor;
+    if (payload.status) ticket.status = payload.status;
+    if (Object.prototype.hasOwnProperty.call(payload, "assigned_vendor")) {
+      ticket.assigned_vendor = typeof payload.assigned_vendor === "string" && payload.assigned_vendor.trim()
+        ? payload.assigned_vendor.trim()
+        : null;
+    }
+    const statusChanged = previousStatus !== ticket.status;
+    const vendorChanged = previousVendor !== ticket.assigned_vendor;
+    const note = typeof payload.note === "string" ? payload.note.trim() : "";
+    if (statusChanged || vendorChanged || note) {
+      store.logs.push({
+        id: store.nextLogId++,
+        ticket_id: ticketId,
+        status_from: previousStatus,
+        status_to: ticket.status,
+        note: note || (vendorChanged && ticket.assigned_vendor ? `Vendor assigned: ${ticket.assigned_vendor}`
+          : vendorChanged ? "Vendor assignment cleared" : null),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    saveDemoStore(store);
+    return demoTicket(ticket);
+  }
+
+  throw new Error("This action is not available in browser demo mode.");
+}
+
 async function request(path, options = {}) {
   if (!API) {
-    throw new Error("VITE_API_URL is missing. Set it to the Flask API URL ending in /api, then redeploy.");
+    return demoRequest(path, options);
   }
   if (!API.endsWith("/api") || (import.meta.env.PROD && !API.startsWith("https://"))) {
     throw new Error("VITE_API_URL must be the HTTPS Flask API base URL ending in /api.");
@@ -113,7 +311,7 @@ function StatusBadge({ status }) {
   return <Badge tone={tone} dot>{status}</Badge>;
 }
 
-function Header({ view, setView, onRefresh }) {
+function Header({ view, setView, onRefresh, demoMode }) {
   return (
     <header className="topbar">
       <a className="brand" href="#" onClick={(event) => event.preventDefault()}>
@@ -130,7 +328,7 @@ function Header({ view, setView, onRefresh }) {
         </button>
       </nav>
       <div className="topbar-right">
-        <span className="live-indicator"><i /> Live system</span>
+        <span className="live-indicator"><i />{demoMode ? "Browser demo" : "Live system"}</span>
         <button className="icon-button notification-button" aria-label="Notifications" onClick={onRefresh}>
           <Bell size={18} /><i className="notification-dot" />
         </button>
@@ -192,13 +390,14 @@ function TicketTable({ tickets, now, onManage }) {
   );
 }
 
-function OpsView({ tickets, summary, now, onManage, onReset, loading, resetting, filters, setFilters, error }) {
+function OpsView({ tickets, summary, now, onManage, onReset, loading, resetting, filters, setFilters, error, demoMode }) {
   const urgentCount = summary.breached_count + summary.escalating_count;
   return (
     <main className="page-shell">
       <PageHeading eyebrow={`${new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · Hyderabad, IN`} title="Operations command" description="A clear view of every kitchen, every repair, and every SLA." right={
         <span className="coverage-pill"><Activity size={15} /> <strong>4</strong> outlets monitored</span>
       } />
+      {demoMode && <p className="api-status-note" role="status"><CircleAlert size={14} />Sample mode: changes are saved in this browser only. Connect the Flask API to share data.</p>}
       {error && <p className="api-status-note" role="status"><CircleAlert size={14} />{error}</p>}
       <section className="kpi-grid" aria-label="Ticket summary">
         <KpiCard label="Open tickets" value={summary.open_count ?? 0} detail="Across all outlets" tone="dark" icon={TicketCheck} trend={<ArrowUpRight size={15} />} />
@@ -238,7 +437,7 @@ function Stepper({ status }) {
   </div>;
 }
 
-function PortalView({ tickets, now, onCreated, loading, apiError }) {
+function PortalView({ tickets, now, onCreated, loading, apiError, demoMode }) {
   const [form, setForm] = useState({ outlet_name: "", equipment_category: "", issue_summary: "", reported_by: "" });
   const [lookup, setLookup] = useState("");
   const [latest, setLatest] = useState(null);
@@ -273,7 +472,8 @@ function PortalView({ tickets, now, onCreated, loading, apiError }) {
 
   return (
     <main className="page-shell portal-shell">
-      <PageHeading eyebrow="OUTLET MANAGER PORTAL" title="Keep your kitchen running." description="Raise a repair request and our central team will take it from here." right={<span className="portal-access"><ShieldCheck size={15} />No sign-in required</span>} />
+      <PageHeading eyebrow="OUTLET MANAGER PORTAL" title="Maintenance requests" description="Submit a repair request for your outlet." right={<span className="portal-access"><ShieldCheck size={15} />No sign-in required</span>} />
+      {demoMode && <p className="api-status-note" role="status"><CircleAlert size={14} />Sample mode: requests are saved in this browser only. Connect the Flask API to share data.</p>}
       {displayedError && <div className="alert alert-error"><CircleAlert size={17} />{displayedError}</div>}
       <div className="portal-grid">
         <section className="form-card">
@@ -304,7 +504,7 @@ function PortalView({ tickets, now, onCreated, loading, apiError }) {
             <button type="submit" className="submit-button" disabled={submitting || !form.equipment_category}>
               {submitting ? <><LoaderCircle className="spin" size={17} />Sending request…</> : <>Submit maintenance request <Send size={16} /></>}
             </button>
-            <p className="form-footnote"><ShieldCheck size={13} />Your request is routed securely to central operations.</p>
+            <p className="form-footnote"><ShieldCheck size={13} />Your request will appear in the operations queue.</p>
           </form>
         </section>
         <aside className="portal-aside">
@@ -315,10 +515,10 @@ function PortalView({ tickets, now, onCreated, loading, apiError }) {
             <div className="confirmation-meta"><span><MapPin size={14} />{latest.outlet_name}</span><SlaBadge ticket={latest} now={now} /></div>
             <div className="confirmation-divider" /><div className="timeline-title"><span>Live status</span><span>Just now</span></div>
             <Stepper status={latest.status} />
-            <p className="confirmation-note">We’ll notify your central operations team. Keep this ticket ID to track progress.</p>
+            <p className="confirmation-note">Your ticket is in the operations queue. Save this ID to check its status.</p>
           </section> : <section className="portal-note-card">
             <div className="portal-note-art"><div className="art-glow" /><div className="art-card art-card-back"><span /><span /><span /></div><div className="art-card art-card-front"><span className="art-check"><Check size={18} /></span><div><b>Service request</b><i>Routed to the right team</i></div><ChevronRight size={16} /></div><span className="art-spark art-spark-one">✳</span><span className="art-spark art-spark-two">✳</span></div>
-            <div className="portal-note-content"><span className="eyebrow">BUILT FOR BUSY TEAMS</span><h3>One less thing to worry about.</h3><p>Your request is automatically prioritized and routed to a qualified service partner — no calls, no chasing.</p><div className="note-feature"><span><Clock3 size={15} /></span><div><strong>Auto-prioritized SLAs</strong><small>Urgent equipment gets help first</small></div></div><div className="note-feature"><span><FileClock size={15} /></span><div><strong>Every step accounted for</strong><small>Track updates from report to repair</small></div></div></div>
+            <div className="portal-note-content"><span className="eyebrow">HOW IT WORKS</span><h3>What happens next</h3><p>Operations reviews the request, assigns a service partner, and tracks it through resolution.</p><div className="note-feature"><span><Clock3 size={15} /></span><div><strong>Priority and SLA</strong><small>Equipment type sets the response window</small></div></div><div className="note-feature"><span><FileClock size={15} /></span><div><strong>Status history</strong><small>See updates from report to resolution</small></div></div></div>
           </section>}
           <section className="help-card"><span className="help-icon"><LifeBuoy size={17} /></span><div><strong>Need urgent help?</strong><small>Call central operations for immediate assistance.</small></div><a href="tel:+914040001234" aria-label="Call central operations"><ExternalLink size={15} /></a></section>
         </aside>
@@ -495,10 +695,10 @@ export default function App() {
   }
 
   return <>
-    <Header view={view} setView={setView} onRefresh={() => refresh()} />
+    <Header view={view} setView={setView} onRefresh={() => refresh()} demoMode={DEMO_MODE} />
     {view === "ops"
-      ? <OpsView tickets={tickets} summary={summary} now={now} onManage={setSelected} onReset={resetDemo} loading={loading || resetting} resetting={resetting} filters={filters} setFilters={setFilters} error={error} />
-      : <PortalView tickets={allTickets} now={now} onCreated={async () => { await refresh(); }} loading={loading} apiError={error} />}
+      ? <OpsView tickets={tickets} summary={summary} now={now} onManage={setSelected} onReset={resetDemo} loading={loading || resetting} resetting={resetting} filters={filters} setFilters={setFilters} error={error} demoMode={DEMO_MODE} />
+      : <PortalView tickets={allTickets} now={now} onCreated={async () => { await refresh(); }} loading={loading} apiError={error} demoMode={DEMO_MODE} />}
     {selected && <TicketDrawer key={selected.id} ticket={selected} now={now} onClose={() => setSelected(null)} onUpdated={saveTicket} />}
   </>;
 }

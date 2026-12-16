@@ -20,6 +20,8 @@ SQLite requires persistent storage. The Render Blueprint selects a paid web serv
 
 `PORT` is provided by Render and should not be set manually. `frontend/.env.example` shows the Vite variable's shape. `VITE_API_URL` is embedded in the public frontend build, so it must contain only the API base URL and no credentials.
 
+If `VITE_API_URL` is missing, the frontend opens with sample tickets in browser demo mode instead of failing to load. That mode stores edits in the current browser only; it does not connect to Flask or share data with other users. Set the variable to use the persistent API.
+
 ## Deploy the Flask API on Render
 
 1. Connect the repository in Render and create a Blueprint from the repository-root `render.yaml`.
@@ -41,7 +43,7 @@ The existing Render Blueprint builds and serves both frontend and API as a fallb
 
 If configuring Vercel with Root Directory set to `frontend` instead, the repository-root `vercel.json` will not apply. Use the `frontend/vercel.json` SPA fallback, Vite's `npm run build` command, and `dist` output directory in that setup.
 
-The UI requests `${VITE_API_URL}/tickets`; the API client trims trailing slashes from the base and leading slashes from route paths, producing exactly `https://YOUR-RENDER-SERVICE.onrender.com/api/tickets`. In production, it never falls back to the Vercel site's relative `/api` path. Verify the actual Render URL returns JSON before building/deploying the Vercel frontend.
+With `VITE_API_URL` set, the UI requests `${VITE_API_URL}/tickets`; the API client trims trailing slashes from the base and leading slashes from route paths, producing exactly `https://YOUR-RENDER-SERVICE.onrender.com/api/tickets`. It never falls back to the Vercel site's relative `/api` path. Verify the actual Render URL returns JSON before building/deploying the Vercel frontend. If the variable is unset, only the browser demo mode is used.
 
 ### Troubleshooting Vercel `NOT_FOUND`
 
@@ -61,4 +63,4 @@ The UI requests `${VITE_API_URL}/tickets`; the API client trims trailing slashes
 
 ## Deployment prerequisites and limitation
 
-Pushing the repository does not create or configure Vercel/Render services by itself. The Vercel frontend URL is live, but the Render service must be deployed and its actual API URL must be entered as Vercel's `VITE_API_URL` before the full application can load or update tickets. Provider accounts must apply the documented settings; this repository does not contain provider credentials.
+Pushing the repository does not create or configure Vercel/Render services by itself. The Vercel frontend can show and edit browser-only sample data without an API, but the Render service must be deployed and its actual API URL entered as Vercel's `VITE_API_URL` for tickets to persist and be shared across users. Provider accounts must apply the documented settings; this repository does not contain provider credentials.

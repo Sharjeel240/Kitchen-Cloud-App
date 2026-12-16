@@ -17,6 +17,8 @@ This log records meaningful product, API, data, and documentation changes. Add e
 - Configured the Render Blueprint's persistent SQLite path and Vercel production CORS origin, documented the exact host variables, and made production frontend builds require an explicit HTTPS `VITE_API_URL`.
 - Normalized API base/path joining and replaced the operations-page red error banner with a compact non-red status note while preserving the diagnostic.
 - Documented the seeded demo ticket set and added repeatable local commands to load, inspect, and safely reset sample data.
+- Simplified outlet-portal copy and removed claims about secure routing and notifications that the MVP does not provide.
+- Added browser-only sample tickets and local demo actions for deployments without `VITE_API_URL`; the UI labels that data as local and non-shared.
 
 ### Verified
 

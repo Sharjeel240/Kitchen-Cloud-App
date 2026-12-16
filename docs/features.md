@@ -50,9 +50,11 @@ In this MVP, “automated escalation” means that the backend calculates SLA st
 
 First startup seeds the database only if it has no ticket rows. The reset endpoint reloads eight realistic records: one breached, two escalating soon, three on track, and two resolved with status history. All deadlines are computed relative to seed/reset time.
 
-The fixtures are `KP-101` through `KP-108`: a breached Gachibowli chiller ticket; two near-deadline tickets at Madhapur and Kondapur; three on-track tickets across Open and In Progress; and two resolved tickets with full histories. A fresh/reset dataset reports `open_count: 6`, `breached_count: 1`, `escalating_count: 2`, and `resolved_count: 2`. The fixtures are stored by Flask in SQLite, not bundled in the Vercel frontend.
+The fixtures are `KP-101` through `KP-108`: a breached Gachibowli chiller ticket; two near-deadline tickets at Madhapur and Kondapur; three on-track tickets across Open and In Progress; and two resolved tickets with full histories. A fresh/reset dataset reports `open_count: 6`, `breached_count: 1`, `escalating_count: 2`, and `resolved_count: 2`. Flask stores its fixtures in SQLite; the frontend also contains sample records for browser demo mode.
 
 For local verification, run `GET http://localhost:5000/api/tickets`. To refresh deadlines, call `POST http://localhost:5000/api/reset-demo`; this deletes all existing tickets and logs, so use only a disposable demo database.
+
+When `VITE_API_URL` is unset in a production build, the frontend uses these eight examples in browser demo mode. New tickets and edits are saved in that browser's local storage only; they do not reach Flask or appear for other users. Configure `VITE_API_URL` to use shared, persistent tickets.
 
 ## Current product boundaries
 

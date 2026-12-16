@@ -37,7 +37,9 @@ To restore the eight fixtures with fresh, relative SLA deadlines:
 Invoke-RestMethod -Method Post -Uri "http://localhost:5000/api/reset-demo"
 ```
 
-Reset deletes all tickets and logs in that database. Use it only with local or disposable demo data. The Vercel frontend gets these fixtures from Flask; it will not show them until `VITE_API_URL` points to the deployed API.
+Reset deletes all tickets and logs in that database. Use it only with local or disposable demo data. With `VITE_API_URL` configured, the Vercel frontend reads shared tickets from Flask.
+
+If a production build has no `VITE_API_URL`, the site opens in browser demo mode with the same eight sample tickets. Ticket changes stay in that browser's local storage and are not sent to Flask or shared with other users. This mode is for trying the interface; set the real Flask API URL to use shared, persistent data.
 
 ## Start the frontend
 

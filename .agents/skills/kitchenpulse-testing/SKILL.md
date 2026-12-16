@@ -81,7 +81,7 @@ Check `http://localhost:5173` in a browser and verify:
 4. The Manage drawer loads the ticket's audit history.
 5. At a narrow viewport, navigation and forms remain usable; the queue can scroll horizontally.
 
-The backend runs at `http://127.0.0.1:5000`; Vite proxies no API routes, so the browser uses the configured local API URL. The Vercel frontend shows these fixtures only when `VITE_API_URL` points to a running Flask API. For deployment checks, follow `.agents/skills/kitchenpulse-vercel-deploy/SKILL.md` and verify `VITE_API_URL` and the backend's exact `CORS_ORIGINS`.
+The backend runs at `http://127.0.0.1:5000`; Vite proxies no API routes, so the browser uses the configured local API URL. When a production build has no `VITE_API_URL`, it uses a browser-only copy of the demo fixtures; create, update, and reset a ticket to check that demo mode works, and confirm the page labels the data as browser-only. For shared data, set `VITE_API_URL` to the Flask API and follow `.agents/skills/kitchenpulse-vercel-deploy/SKILL.md` to verify the API URL and the backend's exact `CORS_ORIGINS`.
 
 ## Runtime API checklist
 
